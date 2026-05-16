@@ -52,7 +52,7 @@ async def upload_evidence_onchain(file_hash: str, file_name: str, ipfs_cid: str)
     ).build_transaction({
         "from": account.address,
         "nonce": w3.eth.get_transaction_count(account.address),
-        "gas": 300000,
+        "gas": 2000000,
         "gasPrice": w3.eth.gas_price,
         "chainId": settings.CHAIN_ID,
     })
