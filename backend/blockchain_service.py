@@ -1,7 +1,6 @@
 import json
 import os
 from web3 import Web3
-from web3.middleware.signing import construct_sign_and_send_raw_middleware
 from eth_account import Account
 from config import settings
 
@@ -39,15 +38,6 @@ def _load_abi():
 def get_contract():
     address = w3.to_checksum_address(settings.CONTRACT_ADDRESS)
     return w3.eth.contract(address=address, abi=_load_abi())
-
-
-def get_signing_contract():
-    if not settings.PRIVATE_KEY:
-        raise RuntimeError("PRIVATE_KEY not configured")
-    account = Account.from_key(settings.PRIVATE_KEY)
-    w3.eth.default_account = account.address
-    w3.middleware_onion.add(construct_sign_and_send_raw_middleware(account))
-    return get_contract()
 
 
 async def upload_evidence_onchain(file_hash: str, file_name: str, ipfs_cid: str) -> dict:
