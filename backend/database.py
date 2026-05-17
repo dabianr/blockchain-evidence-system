@@ -7,10 +7,8 @@ DB_PATH = settings.DATABASE_PATH
 async def get_db():
     db = await aiosqlite.connect(DB_PATH)
     db.row_factory = aiosqlite.Row
-    try:
-        yield db
-    finally:
-        await db.close()
+    yield db
+    await db.close()
 
 
 async def init_db():

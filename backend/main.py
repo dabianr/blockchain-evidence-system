@@ -2,6 +2,7 @@ import os
 import uuid
 import time
 import logging
+import aiosqlite
 from contextlib import asynccontextmanager
 from typing import Optional
 
@@ -14,7 +15,7 @@ from slowapi.errors import RateLimitExceeded
 from gmssl import sm3
 
 from config import settings
-from database import init_db, get_db
+from database import init_db
 from models import UploadResponse, VerifyResponse, EvidenceDetail, StatsResponse, ErrorResponse
 from ipfs_service import upload_to_ipfs
 from blockchain_service import (
@@ -103,7 +104,8 @@ async def upload_file(
         ipfs_cid = await upload_to_ipfs(save_path)
         tx_result = await upload_evidence_onchain(file_hash, file.filename or "unknown", ipfs_cid)
 
-        db = await anext(get_db())
+        db = await aiosqlite.connect(settings.DATABASE_PATH)
+        db.row_factory = aiosqlite.Row
         await db.execute(
             "INSERT INTO operation_logs (file_hash, file_name, uploader, ipfs_cid, tx_hash, block_number) "
             "VALUES (?, ?, ?, ?, ?, ?)",
@@ -156,7 +158,8 @@ async def get_stats(uploader: Optional[str] = Query(None)):
 
 @app.get("/logs")
 async def get_operation_logs(limit: int = 50, offset: int = 0):
-    db = await anext(get_db())
+    db = await aiosqlite.connect(settings.DATABASE_PATH)
+    db.row_factory = aiosqlite.Row
     cursor = await db.execute(
         "SELECT * FROM operation_logs ORDER BY created_at DESC LIMIT ? OFFSET ?",
         (limit, offset),
